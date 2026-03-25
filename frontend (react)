@@ -1,0 +1,100 @@
+// ================= FRONTEND (React) =================
+// File: src/App.jsx
+import { useState } from "react";
+import axios from "axios";
+
+export default function App() {
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    skills: "",
+    experience: "",
+  });
+
+  const [suggestions, setSuggestions] = useState("");
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const getAISuggestions = async () => {
+    const res = await axios.post("http://localhost:5000/api/ai", form);
+    setSuggestions(res.data);
+  };
+
+  return (
+    <div className="p-6 grid grid-cols-2 gap-6">
+      {/* FORM */}
+      <div>
+        <h1 className="text-xl font-bold mb-4">Resume Builder</h1>
+        <input name="name" placeholder="Name" onChange={handleChange} className="border p-2 w-full mb-2" />
+        <input name="email" placeholder="Email" onChange={handleChange} className="border p-2 w-full mb-2" />
+        <textarea name="skills" placeholder="Skills" onChange={handleChange} className="border p-2 w-full mb-2" />
+        <textarea name="experience" placeholder="Experience" onChange={handleChange} className="border p-2 w-full mb-2" />
+
+        <button onClick={getAISuggestions} className="bg-blue-500 text-white px-4 py-2 rounded">
+          Improve with AI
+        </button>
+      </div>
+
+      {/* PREVIEW */}
+      <div className="border p-4">
+        <h2 className="text-lg font-bold">{form.name}</h2>
+        <p>{form.email}</p>
+
+        <h3 className="mt-4 font-semibold">Skills</h3>
+        <p>{form.skills}</p>
+
+        <h3 className="mt-4 font-semibold">Experience</h3>
+        <p>{form.experience}</p>
+
+        <h3 className="mt-4 font-semibold text-green-600">AI Suggestions</h3>
+        <p>{suggestions}</p>
+      </div>
+    </div>
+  );
+}
+
+// ================= BACKEND (Node.js) =================
+// File: server/index.js
+const express = require("express");
+const cors = require("cors");
+const bodyParser = require("body-parser");
+const OpenAI = require("openai");
+
+const app = express();
+app.use(cors());
+app.use(bodyParser.json());
+
+const openai = new OpenAI({ apiKey: "YOUR_API_KEY" });
+
+app.post("/api/ai", async (req, res) => {
+  try {
+    const { name, skills, experience } = req.body;
+
+    const prompt = `Improve this resume:\nName: ${name}\nSkills: ${skills}\nExperience: ${experience}`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    res.json(response.choices[0].message.content);
+  } catch (err) {
+    res.status(500).json("Error generating suggestions");
+  }
+});
+
+app.listen(5000, () => console.log("Server running on port 5000"));
+
+// ================= PACKAGE INSTALL =================
+// FRONTEND:
+// npm install axios
+
+// BACKEND:
+// npm init -y
+// npm install express cors body-parser openai
+
+// ================= RUN =================
+// Backend: node index.js
+// Frontend: npm run dev
